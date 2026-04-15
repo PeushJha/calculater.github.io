@@ -1,0 +1,50 @@
+name: Daily AI News Digest
+
+on:
+  # ─── Schedule ──────────────────────────────────────────────────────────────
+  # Cron runs in UTC. Adjust the hour to match your local 9 AM:
+  #   UTC+0  (London)   → 09
+  #   UTC-5  (EST)      → 14
+  #   UTC-6  (CST)      → 15
+  #   UTC-7  (MST)      → 16
+  #   UTC-8  (PST)      → 17
+  #   UTC+1  (CET)      → 08
+  #   UTC+5:30 (IST)    → 03  (03:30 → round to 04 or 03)
+  schedule:
+    - cron: "0 9 * * *"   # ← Change the hour (0–23) to match your timezone
+
+  # ─── Manual trigger (for testing) ─────────────────────────────────────────
+  workflow_dispatch:
+
+jobs:
+  ai-digest:
+    name: Fetch AI news & notify Slack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # 1 ── Checkout ─────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2 ── Python ───────────────────────────────────────────────────────────
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: scripts/requirements.txt
+
+      # 3 ── Dependencies ─────────────────────────────────────────────────────
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      # 4 ── Run digest ───────────────────────────────────────────────────────
+      - name: Run AI News Digest
+        env:
+          SLACK_WEBHOOK_URL:            ${{ secrets.SLACK_WEBHOOK_URL }}
+          GOOGLE_SERVICE_ACCOUNT_JSON:  ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SPREADSHEET_ID:        ${{ secrets.GOOGLE_SPREADSHEET_ID }}
+          # Optional — remove if you don't have a Twitter API key
+          TWITTER_BEARER_TOKEN:         ${{ secrets.TWITTER_BEARER_TOKEN }}
+        run: python scripts/ai_news_digest.py
